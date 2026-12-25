@@ -6,7 +6,7 @@ MODEL_PATH = BASE_DIR / "model" / "plant_disease_model.pth"
 
 IMAGE_SIZE = 128
 
-# Model will load only when the first prediction is requested.
+# Model variables
 _model = None
 _class_names = None
 _torch = None
@@ -23,9 +23,11 @@ def load_model():
     import torch.nn as nn
     from torchvision import transforms
 
+    # Limit CPU usage
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
 
+    # CNN architecture (must match train.py)
     class PlantDiseaseCNN(nn.Module):
         def __init__(self, num_classes):
             super().__init__()
@@ -56,6 +58,7 @@ def load_model():
             x = self.features(x)
             return self.classifier(x)
 
+    # Load trained model
     checkpoint = torch.load(
         MODEL_PATH,
         map_location="cpu",
@@ -68,6 +71,7 @@ def load_model():
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
 
+    # Image preprocessing
     transform = transforms.Compose([
         transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)),
         transforms.ToTensor()
@@ -82,23 +86,25 @@ def load_model():
 def predict_image(image_path):
     from PIL import Image
 
+    # Load model when first prediction is requested
     load_model()
 
+    # Open and process image
     with Image.open(image_path) as img:
-    image = img.convert("RGB")
+        image = img.convert("RGB")
 
-image.thumbnail((128, 128))
-image = _transforms(image).unsqueeze(0)
-    with Image.open(image_path) as img:
-    image = img.convert("RGB")
+    image.thumbnail((128, 128))
+    image = _transforms(image).unsqueeze(0)
 
-image.thumbnail((128, 128))
-image = _transforms(image).unsqueeze(0)
-
+    # Make prediction
     with _torch.inference_mode():
         outputs = _model(image)
+
         probabilities = _torch.softmax(outputs, dim=1)
-        confidence, predicted = _torch.max(probabilities, dim=1)
+
+        confidence, predicted = _torch.max(
+            probabilities, dim=1
+        )
 
     disease = _class_names[predicted.item()]
     confidence = confidence.item() * 100
