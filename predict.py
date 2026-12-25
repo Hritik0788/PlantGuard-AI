@@ -1,4 +1,6 @@
-import torch
+import torch 
+torch.set_num_threads(1)
+torch.set_num_interop_threads(1)
 import torch.nn as nn
 from torchvision import transforms
 from PIL import Image
@@ -59,7 +61,7 @@ def predict_image(image_path):
     image = Image.open(image_path).convert("RGB")
     image = transform(image).unsqueeze(0)
 
-    with torch.no_grad():
+    with torch.inference_mode():
         outputs = model(image)
         probabilities = torch.softmax(outputs, dim=1)
         confidence, predicted = torch.max(probabilities, 1)
